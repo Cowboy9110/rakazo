@@ -534,6 +534,15 @@ export function jsonField(spec: unknown): ReturnType<typeof Type.String> {
     : Array.isArray(definition.anyOf)
       ? definition.anyOf
       : undefined;
+  // An object schema with union siblings (`oneOf` requiring one of several keys) keeps
+  // its own shape; collapsing it to a union turns every branch into a bare string.
+  if (
+    variants &&
+    variants.length > 0 &&
+    (definition.type === "object" || "properties" in definition)
+  ) {
+    return jsonSchemaParameters(definition, options) as never;
+  }
   if (variants && variants.length > 0) {
     return Type.Union(
       variants.map((variant) => jsonField(variant)),

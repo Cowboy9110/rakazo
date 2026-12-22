@@ -558,6 +558,42 @@ describe("jsonSchemaParameters", () => {
     });
   });
 
+  it("keeps an object field that requires one of several keys", () => {
+    const tool = {
+      name: "deploy_stack",
+      description: "Deploy a stack",
+      inputSchema: {
+        type: "object",
+        properties: {
+          target: {
+            type: "object",
+            properties: { id: { type: "string" }, name: { type: "string" } },
+            oneOf: [{ required: ["id"] }, { required: ["name"] }],
+            additionalProperties: false,
+          },
+        },
+        required: ["target"],
+      },
+    };
+    const wire = JSON.parse(JSON.stringify(parametersFor(tool)));
+    expect(wire.properties.target).toEqual({
+      type: "object",
+      properties: { id: { type: "string" }, name: { type: "string" } },
+      oneOf: [{ required: ["id"] }, { required: ["name"] }],
+      additionalProperties: false,
+    });
+    const validated = validateToolArguments(
+      { ...tool, parameters: wire },
+      {
+        type: "toolCall",
+        id: "object-branch",
+        name: tool.name,
+        arguments: { target: { name: "example" } },
+      },
+    );
+    expect(validated).toEqual({ target: { name: "example" } });
+  });
+
   it("preserves null branches in anyOf", () => {
     const schema = jsonSchemaParameters({
       type: "object",
